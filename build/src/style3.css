@@ -1,0 +1,32 @@
+/* responsive: the sidebar stays down to a narrow window, then slides over the list */
+@media (max-width:560px){
+  #app,#app.noside{display:flex}
+  #main{flex:1;min-width:0;width:100%}
+  #side{position:fixed;left:0;top:0;bottom:0;width:min(240px,86vw);z-index:65;visibility:hidden;transform:translateX(-102%);transition:transform .2s,visibility .2s}
+  #app.sideopen #side{transform:none;box-shadow:var(--popsh);visibility:visible}
+  #ask{position:fixed;right:0;top:0;bottom:0;z-index:66;box-shadow:var(--popsh)}
+  #list{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .empty{--sidecol:0px}
+  #sideToggleM{display:grid!important}
+  #bbar .ib{width:64px}
+  .row .tg{display:none}
+}
+#sideToggleM{display:none;position:absolute;left:10px;top:13px;z-index:4;width:28px;height:26px}
+body.app-win #sideTop #menuBtn{display:none}
+body.dragging,body.dragging *{cursor:grabbing!important}
+body.filedrag::after{content:attr(data-drop);position:fixed;inset:10px;border:2px dashed var(--accent);border-radius:14px;background:var(--accentsoft);display:grid;place-items:center;font-size:15px;color:var(--accent);z-index:99;pointer-events:none}
+@media print{#side,#bbar,#topbar,#ask{display:none!important}#app{display:block;position:static}body{overflow:visible}#scroller{overflow:visible}.empty{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* slim mode (sidebar hidden): list-name button in the title bar and the left-edge strip, as in the original */
+#slimNav{position:absolute;left:50%;top:13px;transform:translateX(-50%);height:26px;max-width:calc(100% - 140px);display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:6px;color:var(--muted);font-weight:600;font-size:13px;background:none;-webkit-app-region:no-drag;app-region:no-drag;pointer-events:auto}
+#slimNav[hidden]{display:none}
+#slimNav .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#slimNav svg{width:8px;height:12px;flex:none}
+#slimNav:hover,#slimNav:focus-visible{background:var(--hover,rgba(127,127,127,.15));color:var(--fg2)}
+#sideEdge{position:fixed;left:0;top:52px;bottom:0;width:6px;z-index:64;cursor:e-resize;background:transparent}
+#sideEdge[hidden]{display:none}
+#sideEdge:hover{background:linear-gradient(90deg,var(--accent),transparent);opacity:.35}
+.navpop .li .ic{width:16px;height:16px;display:inline-grid;place-items:center;flex:none}
+.navpop .li .ic svg{width:15px;height:15px}
+.navpop .navgap{height:6px}
