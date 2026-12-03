@@ -84,9 +84,9 @@ function wire(){
   $("newList").onclick=e=>openMenu(e.currentTarget,[{label:T("New Project","新建项目"),key:"⌥⌘N",fn:()=>newProject()},{label:T("New Area","新建区域"),fn:()=>newArea()}],{above:true});
   $("settingsBtn").onclick=()=>openSettings();
     $("askBtn").onclick=()=>toggleAsk();$("askClose").onclick=()=>toggleAsk(false);$("menuBtn").onclick=e=>openMainMenu(e.currentTarget);$("menuBtn").addEventListener("mousedown",e=>e.preventDefault()); /* QA r1: the corner menu must not take focus from the note being edited */
-  $("askNew").onclick=()=>{if(AI.busy)return;AI.turns=[];$("askLog").innerHTML="";drawAskIntro();$("askText").focus()};
+  $("askNew").onclick=()=>{if(AI.busy)return;AI.turns=[];window.ASKX&&ASKX.reset();$("askLog").innerHTML="";drawAskIntro();$("askText").focus()};
   $("bHeading").onclick=()=>newHeading(false);$("bWhen").onclick=e=>openWhen(e.currentTarget,undefined);$("bMove").onclick=e=>openMove(e.currentTarget,undefined);$("bFind").onclick=()=>openQuickFind();$("bDelete").onclick=()=>deleteSel();$("bMore").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();listContext({fromMore:true,clientX:r.left,clientY:r.top-4})};
-  $("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askText").value;if(!v.trim()||AI.busy)return;$("askText").value="";autoGrow2();askClaude(v)});
+  $("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askText").value;if((!v.trim()&&!(window.ASKX&&ASKX.count()))||AI.busy)return;$("askText").value="";autoGrow2();askClaude(v)});
   const autoGrow2=()=>{const t=$("askText");t.style.height="auto";t.style.height=Math.min(160,t.scrollHeight)+"px"};$("askText").addEventListener("input",autoGrow2);
   $("askText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$("askForm").requestSubmit()}if(e.key==="Escape"){e.preventDefault();toggleAsk(false)}});
   $("askStop").onclick=()=>AI.ctl&&AI.ctl.abort();

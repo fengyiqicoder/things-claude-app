@@ -33,7 +33,7 @@ html = f"""<title>Things AI Alt</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{{"permissions":["notifications","shortcuts","menu-bar"]}}</script>
 <style>
-{"".join((SRC / f).read_text() for f in ["style1.css","style2.css","style3.css"])}
+{"".join((SRC / f).read_text() for f in ["style1.css","style2.css","style3.css","ask_entry.css","ask_attach.css","ask_things.css"])}
 </style>
 {(SRC / "body.html").read_text()}
 <script>

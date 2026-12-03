@@ -2,18 +2,24 @@
 const CAP={sample:null,downloads:null};
 const AI={ok:false,tools:false,busy:false,ctl:null,turns:[]};
 const DESK={api:null,app:false,perms:{}};
+/* Claude off inside a Claude window: this is someone else's shared copy (Claude is switched off there), so point to Share > Create a copy */
+const COPYMSG=()=>T("Claude is switched off in this shared copy. Click Share at the top right, then Create a copy. Ask Claude works in your own copy.","这是别人分享的副本，里面的 Claude 是关着的。点右上角的「分享」，再选「创建副本」，在你自己的副本里就能用 Ask Claude。");
+function copyPrompt(){window.AppStoreCopyPrompt&&AppStoreCopyPrompt.show();return COPYMSG()}
 function aiErr(e){const c=e&&e.code;
+  if(c==="not_granted"&&window.claude){AI.ok=false;applyAI();return copyPrompt()}
   if(c==="cancelled")return"";
   if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){AI.ok=false;applyAI();return T("Claude isn't allowed for this app here, so Ask Claude is turned off. Everything else keeps working.","这里不允许本应用使用 Claude，所以“问 Claude”已关闭。其他功能照常。")}
   if(c==="tools_unavailable"){AI.tools=false;return T("This view can't let Claude use the to-do tools. Try again: it will use a simpler way.","这个视图不能让 Claude 使用待办工具。再试一次，会改用简单方式。")}
   if(c==="rate_limited")return e.reason==="usage_limit"?T("You've reached your Claude usage limit. Try again later.","你的 Claude 用量已达上限，请稍后再试。"):T("Claude is busy with too many requests. Wait a moment and try again.","Claude 请求太多，请稍等再试。");
   if(c==="session_expired")return T("Your Claude session expired. Sign in again, then retry.","Claude 会话已过期。请重新登录后再试。");
   if(c==="refused")return T("Claude declined this request. Try wording it differently.","Claude 拒绝了这个请求。换个说法试试。");
+  if(c==="images_unavailable"){window.ASKX&&ASKX.refresh();return T("Claude can't see images in this view. Remove the images and ask again.","这里 Claude 看不了图片。移除图片后再问一次。")}
+  if(c==="image_rejected")return T("Claude couldn't take one of the attached images. Remove it and ask again.","Claude 接收不了其中一张附加的图片。移除它后再问一次。");
   if(c==="prompt_too_large")return T("That's too much for one request. Try a smaller part.","一次请求的内容太多。请缩小范围。");
   if(c==="empty_completion")return T("Claude returned nothing. Try asking in a simpler way.","Claude 没有回答。换个简单的说法试试。");
   if(c==="invalid_json")return T("Claude's answer couldn't be read. Nothing was changed. Try again.","无法读取 Claude 的回答，没有做任何修改。请再试一次。");
   return T("Claude couldn't be reached. Check your connection and try again.","无法连接 Claude。请检查网络后重试。")}
-function applyAI(){$("askText").disabled=!AI.ok;$("askSend").disabled=!AI.ok||AI.busy;if(!$("ask").hidden&&!qs(".msg",$("askLog")))drawAskIntro()}
+function applyAI(){const off=!AI.ok&&!window.claude;/* in a Claude window the composer stays usable so Send can explain how to turn Claude on */$("askText").disabled=off;$("askSend").disabled=off||AI.busy;if(!$("ask").hidden&&!qs(".msg",$("askLog")))drawAskIntro()}
 
 /* ---------- operations engine ---------- */
 const OP_NAMES=["create_todo","create_project","create_heading","create_area","update_items","complete_items","cancel_items","reopen_items","trash_items","restore_items","move_items","update_project","rename_area","convert_heading_to_project","create_tag","rename_tag","delete_tag","set_repeat","stop_repeat","log_completed","reorder"];
@@ -148,7 +154,7 @@ function diffSummary(before){const o=JSON.parse(before);const c={};const add=(k,
 /* ---------- the panel ---------- */
 function toggleAsk(open){const a=$("ask");const show=open==null?a.hidden:open;a.hidden=!show;$("askBtn").classList.toggle("on",show);saveUI();syncSideVar();if(show){if(!qs(".msg",$("askLog")))drawAskIntro();setTimeout(()=>$("askText").focus(),0)}else focusList()}
 function drawAskIntro(){const log=$("askLog");if(qs(".msg",log))return;
-  if(!AI.ok){log.innerHTML=`<div class="ask-intro"><b>${esc(T("Ask Claude isn't available here","这里无法使用“问 Claude”"))}</b>${esc(T("Open this app inside Claude and allow it to use Claude. Everything else works without it.","在 Claude 里打开本应用并允许它使用 Claude。其他功能不受影响。"))}</div>`;return}
+  if(!AI.ok){log.innerHTML=`<div class="ask-intro"><b>${esc(T("Ask Claude isn't available here","这里无法使用“问 Claude”"))}</b>${esc(window.claude?COPYMSG():T("Open this app inside Claude and allow it to use Claude. Everything else works without it.","在 Claude 里打开本应用并允许它使用 Claude。其他功能不受影响。"))}</div>`;return}
   const ex=ZH()?["把所有带“跑腿”标签的待办放进今晚","把这个项目按周拆成标题","本周到期的所有事项：改到今天","收件箱里像购物的东西都移到“生活”区域"]:["Move every to-do tagged errand into This Evening","Split this project into headings by week","Everything with a deadline this week: today","Move anything in the Inbox that looks like shopping to my Home area"];
   log.innerHTML=`<div class="ask-intro"><b>${esc(T("Tell Claude what to do with your to-dos","告诉 Claude 要怎么处理你的待办"))}</b>${esc(T("It changes the lists directly, says what changed, and every request undoes in one step.","它会直接修改列表，说明改了什么，每次请求都能一步撤销。"))}
    <div class="sh">${esc(T("Try","试试"))}</div>${ex.map(x=>`<button class="sg" data-ask="${esc(x)}">${ic("spark")}<span>${esc(x)}</span></button>`).join("")}
@@ -159,22 +165,26 @@ function drawAskIntro(){const log=$("askLog");if(qs(".msg",log))return;
    <button class="sg" data-gen="checklist">${ic("checklist")}<span>${esc(T("Break the selected to-do into a checklist","把选中的待办拆成检查列表"))}</span></button>
    <button class="sg" data-gen="review">${ic("logbook")}<span>${esc(T("Weekly review of my Logbook","回顾本周的日志簿"))}</span></button></div>`}
 function bubble(cls,text){const d=document.createElement("div");d.className="msg "+cls;if(text!=null){d.classList.add("uc");d.setAttribute("data-no-i18n","");d.textContent=text}$("askLog").append(d);$("askLog").scrollTop=1e9;return d}
-function setBusy(b){AI.busy=b;$("askSend").hidden=b;$("askStop").hidden=!b;$("askSend").disabled=!AI.ok;$("askText").disabled=!AI.ok}
-async function askClaude(text){
-  text=String(text||"").trim();if(!text)return;toggleAsk(true);
-  if(!AI.ok){drawAskIntro();return}
+function setBusy(b){AI.busy=b;$("askSend").hidden=b;$("askStop").hidden=!b;$("askSend").disabled=!AI.ok&&!window.claude;$("askText").disabled=!AI.ok&&!window.claude}
+async function askClaude(text,ao){
+  text=String(text||"").trim();const AX=window.ASKX||null;let att=ao&&ao.att||null;if(!text&&!att&&!(AX&&AX.count()))return;toggleAsk(true); /* ASK_ATTACH: files in the composer go with this request */
+  if(!AI.ok){if(window.claude){copyPrompt();if(!$("askText").value)$("askText").value=text;if(qs(".msg",$("askLog"))){const w=bubble("ai"),m=document.createElement("div");m.className="errm";m.textContent=COPYMSG();w.append(m)}}drawAskIntro();return}
   if(AI.busy){toast(T("Claude is still working on the last request. Stop it first, or wait.","Claude 还在处理上一个请求。请先停止或稍等。"));return}
   commitCard();closeCard();render();
-  qs(".ask-intro",$("askLog"))?.remove();bubble("me",text);
+  if(!att&&AX)att=AX.take();if(!text&&att)text=AX.defaultQuestion(att);if(!text)return;
+  qs(".ask-intro",$("askLog"))?.remove();{const me=bubble("me",text);if(att)me.append(AX.sentChips(att))}
   const b=bubble("ai");b.innerHTML=`<span class="dots">${esc(T("Thinking","思考中"))}</span>`;
   const ctl=new AbortController();AI.ctl=ctl;setBusy(true);
   const before=snap();const run={engine:opsEngine(),touched:{tasks:{},areas:{},tags:{}},steps:[],ops:0,failed:[],text:"",onStep(){if(!run.text)b.innerHTML=`<div class="steps2">${run.steps.map(s=>"· "+esc(s)).join("<br>")}</div><span class="dots">${esc(T("Working","处理中"))}</span>`;$("askLog").scrollTop=1e9}};
-  const hist=AI.turns.slice(-6);const turns=hist.length?[{role:"user",content:askRules()+"\n\nFirst request:\n"+hist[0].content},...hist.slice(1),{role:"user",content:text}]:[{role:"user",content:askRules()+"\n\nRequest:\n"+text}];
+  const hist=AI.turns.slice(-6);const mkTurns=ax=>{const q=(ax.text?ax.text+"\n\nRequest:\n":"")+text;return hist.length?[{role:"user",content:askRules()+"\n\nFirst request:\n"+hist[0].content},...hist.slice(1),{role:"user",content:q}]:[{role:"user",content:askRules()+"\n\n"+(ax.text?q:"Request:\n"+text)}]};
   let result=null,err=null;
   try{
-    if(AI.tools){result=await CAP.sample(turns,{tools:aiTools(run),signal:ctl.signal,onText:({text:t2})=>{run.text=t2;b.innerHTML=`<div class="uc md" data-no-i18n>${mdRender(t2)}</div>`;$("askLog").scrollTop=1e9}})}
+    if(att&&att.files.some(f=>f.state==="reading"))b.innerHTML=`<span class="dots">${esc(T("Reading the attached files","正在读取附加的文件"))}</span>`;
+    const ax=AX?await Promise.race([AX.compose(att),new Promise((_,rej)=>{if(ctl.signal.aborted)rej({code:"cancelled"});ctl.signal.addEventListener("abort",()=>rej({code:"cancelled"}))})]):{text:"",images:[]};
+    const turns=mkTurns(ax),imgOpt=ax.images.length?{images:ax.images}:{};
+    if(AI.tools){result=await CAP.sample(turns,{...imgOpt,tools:aiTools(run),signal:ctl.signal,modelTier:"default",onText:({text:t2})=>{run.text=t2;b.innerHTML=`<div class="uc md" data-no-i18n>${mdRender(t2)}</div>`;$("askLog").scrollTop=1e9}})}
     else{const list=allTasks().filter(t=>t.type!=="heading"&&isOpen(t)&&!t.logged).slice(0,400).map(brief);
-      const data=await CAP.sample.json([{role:"user",content:askRules()+"\n\nYou cannot call tools here. The open items are:\n"+JSON.stringify(list).slice(0,150000)+'\n\nReply with only JSON: {"reply":"one or two sentences","operations":[…]} (operations may be empty).\n\nRequest:\n'+text}],{signal:ctl.signal,cache:false});
+      const data=await CAP.sample.json([{role:"user",content:askRules()+"\n\nYou cannot call tools here. The open items are:\n"+JSON.stringify(list).slice(0,150000)+'\n\nReply with only JSON: {"reply":"one or two sentences","operations":[…]} (operations may be empty).\n\n'+(ax.text?ax.text+'\n\n':'')+'Request:\n'+text}],{...imgOpt,signal:ctl.signal,modelTier:"default",cache:false});
       if(!data||typeof data!=="object"||Array.isArray(data))throw{code:"invalid_json"};const ops=Array.isArray(data.operations)?data.operations:[];
       if(ops.length){const pre=snap();txDepth++;let res;try{res=run.engine.apply(ops)}finally{txDepth--}aiTrack(run,pre);run.ops+=ops.length;run.failed.push(...res.filter(r=>!r.ok).map(r=>r.error))}
       result={text:str(data.reply,4000)||T("Done.","完成。"),truncated:false}}
@@ -194,8 +204,9 @@ async function askClaude(text){
   if(run.failed.length){const w=document.createElement("div");w.className="warn";w.textContent=(ZH()?`有 ${run.failed.length} 项操作没能执行：`:`${run.failed.length} operation${run.failed.length===1?"":"s"} could not be applied: `)+run.failed[0];b.append(w)}
   if(result&&result.truncated){const w=document.createElement("div");w.className="warn";w.textContent=T("The answer was cut short. The changes listed are complete; ask again for anything missing.","回答被截断了。上面列出的修改已完成；缺的部分请再问一次。");b.append(w)}
   if(err){const stopped=err.code==="cancelled";const w=document.createElement("div");w.className=stopped?"warn":"errm";w.textContent=stopped?(d.changed?T("Stopped. The changes made before you stopped are kept and can be undone.","已停止。停止前的修改保留，可以撤销。"):T("Stopped. Nothing was changed.","已停止。没有做任何修改。")):aiErr(err);b.append(w);
-    if(!stopped&&AI.ok){const r=document.createElement("button");r.className="btn retry";r.textContent=T("Try again","重试");r.onclick=()=>{r.remove();askClaude(text)};b.append(r)}}
-  if(result){AI.turns.push({role:"user",content:text},{role:"assistant",content:(finalText||"Done.")+(d.changed?"\n[Applied: "+d.text+"]":"")});if(AI.turns.length>12)AI.turns.splice(0,AI.turns.length-12)}
+    if(!stopped&&AI.ok){const r=document.createElement("button");r.className="btn retry";r.textContent=T("Try again","重试");r.onclick=()=>{r.remove();askClaude(text,{att})};b.append(r)}}
+  if(att&&AX)AX.commit(att);
+  if(result){AI.turns.push({role:"user",content:text+(att&&att.names.length?` [attached: ${att.names.join(", ")}]`:"")},{role:"assistant",content:(finalText||"Done.")+(d.changed?"\n[Applied: "+d.text+"]":"")});if(AI.turns.length>12)AI.turns.splice(0,AI.turns.length-12)}
   if(!b.childNodes.length)b.textContent=T("Done.","完成。");
   AI.ctl=null;setBusy(false);$("askLog").scrollTop=1e9}
 
@@ -207,7 +218,7 @@ function opLine(o){const w=o.when?` · ${o.when}`:"",dl=o.deadline?` · ⚑ ${o.
   if(o.op==="update_items"){const ids=(o.ids||[]).map(id=>TK(id)?.title).filter(Boolean);const s=o.set||{};const what=[s.when?T("When: ","时间：")+s.when:"",s.deadline?T("Deadline: ","截止：")+s.deadline:"",o.add_checklist?T("Checklist: ","检查列表：")+o.add_checklist.join(" / "):"",o.add_tags?T("Tags: ","标签：")+o.add_tags.join(", "):"",s.title?T("Title: ","标题：")+s.title:""].filter(Boolean).join(" · ");return{icon:"cal",text:ids.join(", ").slice(0,200)||T("Selected items","选中的项目"),sub:what}}
   return{icon:"spark",text:o.op,sub:""}}
 function aiPropose(o){
-  if(!AI.ok){toast(T("Ask Claude isn't available in this view.","这个视图里不能用“问 Claude”。"));return}
+  if(!AI.ok){toast(window.claude?copyPrompt():T("Ask Claude isn't available in this view.","这个视图里不能用“问 Claude”。"));return}
   if(AI.busy){toast(T("Claude is still working on the last request. Stop it first, or wait.","Claude 还在处理上一个请求。请先停止或稍等。"));return}
   const ctl=new AbortController();let finished=false;AI.busy=true;
   const L=dialog({title:o.title,wide:true,body:`<div data-ap><p class="muted uc" data-no-i18n>${esc(o.subtitle||"")}</p><p class="dots muted">${esc(T("Claude is thinking","Claude 正在思考"))}</p></div>`,buttons:[{label:T("Stop","停止"),fn:()=>{ctl.abort()}}],onClose:()=>{if(!finished)ctl.abort();AI.busy=false}});

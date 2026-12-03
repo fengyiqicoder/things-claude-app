@@ -1,0 +1,41 @@
+/* AskAttach v1 (attach files to Ask Claude). Ask Claude's own colours are clay (apps/ASK_ATTACH.md; --ask-clay-* from ask-entry.css); --aa-* override; neutrals from the app's --line/--fg/--muted/--bg/--panel/--danger. */
+.aa-panel{--aa-acc:var(--aa-accent,var(--ask-clay-fg,#C2603F));--aa-soft:var(--aa-accent-soft,rgba(217,119,87,.10));--aa-solid:var(--ask-clay-solid,#D97757);--aa-ln:var(--aa-line,var(--line,#d9d9de));--aa-fg:var(--aa-text,var(--fg,#1d1d1f));--aa-mu:var(--aa-muted,var(--muted,#6e6e73));--aa-bg:var(--aa-chip-bg,var(--bg,#f5f5f7));--aa-pn:var(--aa-panel,var(--panel,#fff));--aa-bad:var(--aa-danger,var(--danger,#d93025))}
+.aa-clip{flex:none;align-self:flex-end;width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid transparent;background:transparent;color:var(--aa-mu);border-radius:8px;cursor:pointer;padding:0}
+.aa-clip:hover{background:var(--hover,rgba(0,0,0,.05));color:var(--aa-fg)}
+.aa-clip:focus-visible{outline:2px solid var(--aa-solid);outline-offset:1px}
+.aa-clip svg,.aa-chip svg,.aa-schip svg,.aa-dropin svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.aa-clip svg{width:18px;height:18px}
+.aa-tray{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0;border-top:1px solid var(--aa-ln);max-height:min(38vh,260px);overflow:auto;min-width:0}
+.aa-composer.aa-has{border-top-color:transparent!important}
+.aa-chip{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:6px;max-width:100%;min-width:0;width:max-content;padding:5px 4px 5px 8px;border:1px solid var(--aa-ln);border-radius:9px;background:var(--aa-bg);color:var(--aa-fg);font-size:12px;line-height:1.25}
+.aa-chip .aa-ic{width:18px;height:18px;color:var(--aa-acc)}
+.aa-tx{display:flex;flex-direction:column;min-width:0}
+.aa-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;max-width:190px}
+.aa-st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--aa-mu);font-size:11px;max-width:190px;display:flex;align-items:center;gap:4px}
+.aa-x{width:22px;height:22px;display:grid;place-items:center;border:0;background:transparent;color:var(--aa-mu);border-radius:6px;cursor:pointer;padding:0}
+.aa-x svg{width:13px;height:13px;stroke-width:2}
+.aa-x:hover{background:var(--hover,rgba(0,0,0,.06));color:var(--aa-fg)}
+.aa-x:focus-visible{outline:2px solid var(--aa-solid);outline-offset:0}
+.aa-chip.err{border-color:color-mix(in srgb,var(--aa-bad) 45%,var(--aa-ln));width:100%}
+.aa-chip.err .aa-ic,.aa-chip.err .aa-st{color:var(--aa-bad)}
+.aa-chip.err .aa-nm{max-width:none}
+.aa-why{grid-column:2/4;color:var(--aa-bad);font-size:11.5px;line-height:1.35;padding:3px 6px 1px 0;white-space:normal;overflow-wrap:anywhere}
+.aa-spin{width:10px;height:10px;flex:none;border-radius:50%;border:2px solid var(--aa-ln);border-top-color:var(--aa-acc);animation:aa-spin .8s linear infinite}
+@keyframes aa-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.aa-spin{animation-duration:3s}}
+.aa-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.aa-drop{position:absolute;inset:6px;z-index:30;display:grid;place-items:center;border:2px dashed var(--aa-solid);border-radius:12px;background:linear-gradient(var(--aa-soft),var(--aa-soft)),var(--aa-pn);pointer-events:none}
+.aa-dropin{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px;color:var(--aa-fg);max-width:260px}
+.aa-dropin svg{width:30px;height:30px;color:var(--aa-acc)}
+.aa-dropin b{font-size:14px}
+.aa-dropin span{font-size:12px;color:var(--aa-mu)}
+.aa-sent{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.aa-sent:first-child{margin-top:0}
+.aa-schip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 7px 2px 5px;border-radius:6px;background:color-mix(in srgb,var(--aa-pn) 70%,transparent);border:1px solid rgba(217,119,87,.35);font-size:11.5px;line-height:1.4;color:var(--aa-fg)}
+.aa-schip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aa-schip svg{width:13px;height:13px;flex:none;color:var(--aa-acc)}
+@media (max-width:520px){.aa-nm,.aa-st{max-width:140px}}
+/* the person's message tint and composer focus, for apps that let the module style them: add .aa-me to the bubble */
+.aa-panel{--aa-me:rgba(217,119,87,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aa-panel{--aa-me:rgba(217,119,87,.20)}}
+:root[data-theme="dark"] .aa-panel{--aa-me:rgba(217,119,87,.20)}

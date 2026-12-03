@@ -1,0 +1,9 @@
+/* Ask Claude in Things AI Alt: entry in the window's top-right corner; everything that is Ask Claude's own is clay */
+#topbar .ask-entry{margin-top:-2px}
+#askHead .t{color:var(--ask-clay-fg)}
+#askHead .t svg,#askHead .t .ask-entry-ic{color:var(--ask-clay-fg);width:16px;height:16px}
+.msg.me{background:var(--aa-me,rgba(217,119,87,.12));color:var(--fg)}
+#askText:focus{border-color:var(--ask-clay-solid);box-shadow:0 0 0 2px rgba(217,119,87,.22)}
+#askLog .md a,#ask .ask-intro a{color:var(--ask-clay-fg)}
+#ask .sg svg,#ask .ask-ic,.ask-ic{color:var(--ask-clay-fg)}
+#askSend.ask-clay-send:disabled{opacity:.5}
